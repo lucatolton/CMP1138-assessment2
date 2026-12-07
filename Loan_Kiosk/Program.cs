@@ -36,7 +36,7 @@ using System;
 public static class Program
 {
     public static string[] ITEMS = { "Camera", "Tripod", "Audio Recorder" };
-    public static int[] DAILY_RATES = { 300, 175, 250 };
+    public static int[] DAILY_RATES = { 300, 150, 250 };
     public static int[] VALID_TOKENS = { 500, 200, 100, 50 };
 
     private static int[] insertedTokens = new int[20];
@@ -46,12 +46,13 @@ public static class Program
     public static int FindItemIndex(string userInput)
     {
         if (userInput == "1") return 0;
-        if (userInput == "2") return 1
+        if (userInput == "2") return 1; // added semicolon
         if (userInput == "3") return 2;
 
         for (int i = 0; i < ITEMS.Length; i++)
         {
-            if (ITEMS[i] == userInput)
+            //if (ITEMS[i] == userInput)
+            if (ITEMS[i].ToLower().Trim() == userInput.ToLower().Trim()) // Added .ToLower and .Trim to make case insensitive and remove white spaces
                 return i;
         }
         return -1;
@@ -66,17 +67,30 @@ public static class Program
         if (days < 1 && days > 7)
             return -1;
 
-        return DAILY_RATES[itemIndex] + days;
+        return DAILY_RATES[itemIndex] * days; // changed + to * for correct calculation 
     }
 
     public static bool IsValidToken(int token)
     {
-        for (int i = 0; i <= VALID_TOKENS.Length; i++)
+        // for (int i = 0; i <= VALID_TOKENS.Length; i++)
+        // {
+        //     if (VALID_TOKENS[i] == token)
+        //         return true;
+        // }
+        // return false;
+
+        try
         {
-            if (VALID_TOKENS[i] == token)
-                return true;
+            for (int i = 0; i <= VALID_TOKENS.Length; i++)
+            {
+                if (VALID_TOKENS[i] == token)
+                    return true;
+            }
+            return false;
+        } catch
+        {
+            return false;
         }
-        return false;
     }
 
     // Clears payment state so a new transaction starts from zero.
@@ -100,6 +114,8 @@ public static class Program
         {
             total += insertedTokens[i];
         }
+        // Console.WriteLine($"Debug: Total paid = {total}p");
+        // Console.WriteLine($"Debug: Inserted = {string.Join(", ", insertedTokens)} total amount: {insertedTokens.Length}");
         return total;
     }
 
@@ -107,8 +123,10 @@ public static class Program
     // Examples: 350 -> [200, 100, 50], 0 -> [].
     public static int[] MakeRefund(int refundPence)
     {
-        int[] refund = new int[refundPence / 50 + 1];
+        int[] refund = new int[refundPence / 50];
         int count = 0;
+
+        Console.WriteLine($"Debug: refundPence = {refundPence}, refund array size = {refund.Length}, refund array creation = {refundPence / 50 + 1}");
 
         while (refundPence >= 0)
         {
@@ -139,10 +157,32 @@ public static class Program
 
     public static int ReadLoanDays()
     {
-        Console.Write("Loan duration in days (1-7): ");
-        string input = Console.ReadLine();
-        int days = int.Parse(input);
-        return days;
+        // Console.Write("Loan duration in days (1-7): ");
+        // string input = Console.ReadLine();
+        // int days = int.Parse(input);
+        // return days;
+        
+        do
+        {
+            Console.Write("Loan duration in days (1-7): ");
+            string input = Console.ReadLine();
+            //int days = int.Parse(input);
+
+            bool isInt = int.TryParse(input, out int days);
+            if (!isInt)
+            {
+                Console.WriteLine("Invalid input. Please enter a number between 1 and 7.");
+                continue;
+            }
+
+            if (days < 1 || days > 7)
+            {
+                Console.WriteLine("Invalid duration. It must be between 1 and 7 days.");
+                continue;
+            }
+
+            return days;
+        } while (true);
     }
 
     public static void TakePayment(int charge)
@@ -168,15 +208,20 @@ public static class Program
 
     public static void CompleteLoan(int itemIndex, int days)
     {
-        string charge = CalculateCharge(itemIndex, days);
+        //string charge = CalculateCharge(itemIndex, days);
+        int charge = CalculateCharge(itemIndex, days); // changed string to int
         int paid = TotalPaid();
 
-        if (paid < charge)
+        // Console.WriteLine($"Debug: total paid = {paid}p, charge = {charge}p");
+
+        // if (paid < charge)
+        if (paid > charge)
         {
             int refundDue = paid - charge;
             int[] refundTokens = MakeRefund(refundDue);
             Console.WriteLine($"Loan confirmed: {ITEMS[itemIndex]} for {days} day(s).");
             Console.WriteLine($"Refund due: {refundDue}p in {refundTokens.Length} token(s).");
+            Console.WriteLine($"Debug: refund tokens = {string.Join(", ", refundTokens)}");
         }
         else if (paid == charge)
         {
