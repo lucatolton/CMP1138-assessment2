@@ -58,7 +58,7 @@ public static class Program
         return -1;
     }
 
-    // Returns the total charge, or -1 for an invalid item or duration.
+    // Returns the total charge, or -1 for an invalid item or duration.›
     public static int CalculateCharge(int itemIndex, int days)
     {
         if (itemIndex < 0 || itemIndex > DAILY_RATES.Length)
@@ -112,10 +112,12 @@ public static class Program
         int total = 0;
         for (int i = 0; i <= insertedCount; i++)
         {
+            if (i >= insertedTokens.Length)
+                break;
             total += insertedTokens[i];
         }
-        // Console.WriteLine($"Debug: Total paid = {total}p");
-        // Console.WriteLine($"Debug: Inserted = {string.Join(", ", insertedTokens)} total amount: {insertedTokens.Length}");
+        // Console.WriteLine($"[DEBUG] Total paid = {total}p");
+        // Console.WriteLine($"[DEBUG] Inserted = {string.Join(", ", insertedTokens)} total amount: {insertedTokens.Length}");
         return total;
     }
 
@@ -123,10 +125,11 @@ public static class Program
     // Examples: 350 -> [200, 100, 50], 0 -> [].
     public static int[] MakeRefund(int refundPence)
     {
-        int[] refund = new int[refundPence / 50];
+        int[] refund = new int[refundPence / 50 + 1];
         int count = 0;
 
-        Console.WriteLine($"Debug: refundPence = {refundPence}, refund array size = {refund.Length}, refund array creation = {refundPence / 50 + 1}");
+        // Console.WriteLine($"[DEBUG] refundPence = {refundPence}, refund array size = {refund.Length}, refund array creation = {refundPence / 50 + 1}");
+        // Console.WriteLine($"[DEBUG] refund array start = {string.Join(", ", refund)}");
 
         while (refundPence >= 0)
         {
@@ -134,12 +137,15 @@ public static class Program
             for (int i = 0; i < VALID_TOKENS.Length; i++)
             {
                 int token = VALID_TOKENS[i];
-                if (refundPence > token)
+                // Console.WriteLine($"[DEBUG] token = {token}");
+                if (refundPence >= token) // changed from > to >= to check if refund amount equals
                 {
                     refund[count] = token;
                     count++;
                     refundPence = refundPence - token;
                     tokenAdded = true;
+
+                    // Console.WriteLine($"[DEBUG] refundPence > token; count = {count}, refund array = {string.Join(", ", refund)}, refundPence now = {refundPence}");
                     break;
                 }
             }
@@ -151,6 +157,8 @@ public static class Program
         int[] trimmed = new int[count];
         for (int i = 0; i < count; i++)
             trimmed[i] = refund[i];
+
+        // Console.WriteLine($"[DEBUG] refund array final trimmed = {string.Join(", ", trimmed)}");
 
         return trimmed;
     }
@@ -189,20 +197,30 @@ public static class Program
     {
         Console.WriteLine($"Charge: {charge}p. Accepted tokens: 500, 200, 100, 50.");
 
-        while (TotalPaid() < charge)
+        try
         {
-            Console.Write("Insert token (p): ");
-            string input = Console.ReadLine();
-            int token = int.Parse(input);
+            while (TotalPaid() < charge)
+            {
+                Console.Write("Insert token (p): ");
+                string input = Console.ReadLine();
+                int token = int.Parse(input);
 
-            if (!IsValidToken(token))
-            {
-                Console.WriteLine("Unsupported token.");
+                if (!IsValidToken(token))
+                {
+                    Console.WriteLine("Unsupported token.");
+                }
+                else
+                {
+                    AddToken(token);
+                }
             }
-            else
-            {
-                AddToken(token);
-            }
+        } catch (IndexOutOfRangeException)
+        {
+            Console.WriteLine("You have inserted too many tokens. Transaction cancelled.");
+
+            int[] refundTokens = MakeRefund(TotalPaid());
+            Console.WriteLine($"Refund due: {TotalPaid()}p in {refundTokens.Length} token(s).");
+            Console.WriteLine($"Tokens back: {string.Join(", ", refundTokens)}");
         }
     }
 
@@ -212,7 +230,7 @@ public static class Program
         int charge = CalculateCharge(itemIndex, days); // changed string to int
         int paid = TotalPaid();
 
-        // Console.WriteLine($"Debug: total paid = {paid}p, charge = {charge}p");
+        // Console.WriteLine($"[DEBUG] total paid = {paid}p, charge = {charge}p");
 
         // if (paid < charge)
         if (paid > charge)
@@ -221,7 +239,8 @@ public static class Program
             int[] refundTokens = MakeRefund(refundDue);
             Console.WriteLine($"Loan confirmed: {ITEMS[itemIndex]} for {days} day(s).");
             Console.WriteLine($"Refund due: {refundDue}p in {refundTokens.Length} token(s).");
-            Console.WriteLine($"Debug: refund tokens = {string.Join(", ", refundTokens)}");
+            Console.WriteLine($"Tokens back: {string.Join(", ", refundTokens)}");
+            // Console.WriteLine($"[DEBUG] refund tokens = {string.Join(", ", refundTokens)}");
         }
         else if (paid == charge)
         {
