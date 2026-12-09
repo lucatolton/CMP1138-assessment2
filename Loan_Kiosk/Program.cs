@@ -64,7 +64,7 @@ public static class Program
         if (itemIndex < 0 || itemIndex > DAILY_RATES.Length)
             return -1;
 
-        if (days < 1 && days > 7)
+        if (days < 1 || days > 7)
             return -1;
 
         return DAILY_RATES[itemIndex] * days; // changed + to * for correct calculation 
@@ -96,12 +96,19 @@ public static class Program
     // Clears payment state so a new transaction starts from zero.
     public static void ResetPayment()
     {
+        insertedTokens = new int[20];
         insertedCount = 0;
     }
 
     // Returns true when the token was stored; false when storage is full.
     public static bool AddToken(int token)
     {
+        if (insertedCount >= 20) return false; // gracefully fail if over limit
+
+        if (!IsValidToken(token)) return false; // gracefully fail if invalid token
+
+        // Console.WriteLine($"[DEBUG] Adding token {token}p at index {insertedCount}");
+
         insertedTokens[insertedCount] = token;
         insertedCount++;
         return true;
@@ -113,7 +120,7 @@ public static class Program
         for (int i = 0; i <= insertedCount; i++)
         {
             if (i >= insertedTokens.Length)
-                break;
+                break; // if more than 20 then break to avoid error
             total += insertedTokens[i];
         }
         // Console.WriteLine($"[DEBUG] Total paid = {total}p");
