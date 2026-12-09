@@ -3,8 +3,6 @@
 using Loan_Kiosk;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
-// 6th test - complete loan
-
 [TestClass]
 public sealed class LoanKioskTests
 {
