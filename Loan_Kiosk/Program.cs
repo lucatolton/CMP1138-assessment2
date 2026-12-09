@@ -58,13 +58,13 @@ public static class Program
         return -1;
     }
 
-    // Returns the total charge, or -1 for an invalid item or duration.›
+    // Returns the total charge, or -1 for an invalid item or duration.
     public static int CalculateCharge(int itemIndex, int days)
     {
         if (itemIndex < 0 || itemIndex > DAILY_RATES.Length)
             return -1;
 
-        if (days < 1 || days > 7)
+        if (days < 1 || days > 7) // check for valid date range according to requirements
             return -1;
 
         return DAILY_RATES[itemIndex] * days; // changed + to * for correct calculation 
@@ -79,6 +79,7 @@ public static class Program
         // }
         // return false;
 
+        // Added try...catch to prevent out of range exception
         try
         {
             for (int i = 0; i <= VALID_TOKENS.Length; i++)
@@ -100,7 +101,7 @@ public static class Program
         insertedCount = 0;
     }
 
-    // Returns true when the token was stored; false when storage is full.
+    // Returns true when the token was stored; false when storage is full or if invalid token.
     public static bool AddToken(int token)
     {
         if (insertedCount >= 20) return false; // gracefully fail if over limit
@@ -114,13 +115,14 @@ public static class Program
         return true;
     }
 
+    // returns the amount that has been paid so far in p.
     public static int TotalPaid()
     {
         int total = 0;
         for (int i = 0; i <= insertedCount; i++)
         {
             if (i >= insertedTokens.Length)
-                break; // if more than 20 then break to avoid error
+                break; // if more than 20 then break to avoid error. error handling/output handled by another function
             total += insertedTokens[i];
         }
         // Console.WriteLine($"[DEBUG] Total paid = {total}p");
@@ -183,6 +185,7 @@ public static class Program
             string input = Console.ReadLine();
             //int days = int.Parse(input);
 
+            // use TryParse to handle any other inputs without crashing
             bool isInt = int.TryParse(input, out int days);
             if (!isInt)
             {
@@ -190,6 +193,7 @@ public static class Program
                 continue;
             }
 
+            // requirements say 1-7 inclusive so have to check for that
             if (days < 1 || days > 7)
             {
                 Console.WriteLine("Invalid duration. It must be between 1 and 7 days.");
@@ -240,7 +244,7 @@ public static class Program
         // Console.WriteLine($"[DEBUG] total paid = {paid}p, charge = {charge}p");
 
         // if (paid < charge)
-        if (paid > charge)
+        if (paid > charge) // wrong comparison
         {
             int refundDue = paid - charge;
             int[] refundTokens = MakeRefund(refundDue);
